@@ -1,0 +1,91 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://example.com/deploy.schema.json",
+  "title": "Deploy Configuration Schema",
+  "description": "Schema for deploy.json configuration files used in the application deployment process",
+  "type": "object",
+  "required": ["name", "include", "commands"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Reference to the JSON schema for validation"
+    },
+    "name": {
+      "type": "string",
+      "description": "The name identifier for the deployment (e.g., 'frontend', 'backend')",
+      "minLength": 1,
+      "pattern": "^[a-zA-Z][a-zA-Z0-9-_]*$",
+      "examples": ["frontend", "backend", "api-service"]
+    },
+    "include": {
+      "type": "array",
+      "description": "Glob patterns for files and directories to include in the deployment package",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "examples": [
+        ["dist"],
+        ["build/**/*"],
+        ["dist", "config/*.json"],
+        ["out", "scripts/*.sh", "assets/**"]
+      ]
+    },
+    "commands": {
+      "type": "object",
+      "description": "Commands for deployment lifecycle",
+      "required": ["start", "check"],
+      "properties": {
+        "start": {
+          "type": "string",
+          "description": "The command to execute to start/serve the application",
+          "minLength": 1,
+          "examples": [
+            "uv run python -m http.server 8080 --bind 0.0.0.0",
+            "uv run uvicorn api.main:app --host 0.0.0.0 --port 8000",
+            "node server.js",
+            "npm start"
+          ]
+        },
+        "check": {
+          "type": "string",
+          "description": "The command to execute to check the health/status of the deployment",
+          "minLength": 1,
+          "examples": [
+            "curl -f http://localhost:8080/health",
+            "npm run health-check",
+            "python health_check.py"
+          ]
+        },
+        "prep": {
+          "type": "string",
+          "description": "Optional command to execute to prepare the deployment",
+          "minLength": 1,
+          "examples": ["tar -xzf *.tar.gz", "npm install", "uv sync"]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "name": "frontend",
+      "include": ["dist"],
+      "commands": {
+        "start": "uv run python -m http.server 8080 --bind 0.0.0.0",
+        "check": "curl -f http://localhost:8080/"
+      }
+    },
+    {
+      "name": "backend",
+      "include": ["dist", "config/*.yaml", "scripts/*.sh"],
+      "commands": {
+        "start": "uv run uvicorn api.main:app --host 0.0.0.0 --port 8000",
+        "check": "curl -f http://localhost:8000/health",
+        "prep": "uv sync"
+      }
+    }
+  ]
+}
